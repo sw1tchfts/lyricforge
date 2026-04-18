@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}{{ artist.name }} — LyricForge{% endblock %}
+{% block content %}
+<p><a href="/">← All artists</a></p>
+<h1>{{ artist.name }}</h1>
+<p class="muted">{{ song_count }} song{{ '' if song_count == 1 else 's' }} ingested</p>
+
+<div class="card">
+  <strong>Genres:</strong>
+  {% if genres %}
+    {% for g in genres %}<span class="pill">{{ g }}</span>{% endfor %}
+  {% else %}
+    <span class="muted">none</span>
+  {% endif %}
+  <details style="margin-top:0.75rem;">
+    <summary>Edit genres</summary>
+    <form class="inline" style="margin-top:0.5rem;" onsubmit="overrideGenres(event, {{ artist.id }})">
+      <input type="text" id="add-genres" placeholder="comma-separated to add" style="flex:1;min-width:200px;">
+      <input type="text" id="remove-genres" placeholder="comma-separated to remove" style="flex:1;min-width:200px;">
+      <button type="submit">Save</button>
+    </form>
+  </details>
+</div>
+
+<h2>Top words</h2>
+<div class="card" style="padding:0;">
+  {% if top_words %}
+  <table>
+    <thead><tr><th>#</th><th>Word</th><th>Count</th></tr></thead>
+    <tbody>
+      {% for w in top_words %}
+      <tr>
+        <td>{{ loop.index }}</td>
+        <td><a href="/word/{{ w.word }}">{{ w.word }}</a></td>
+        <td>{{ w.count }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div style="padding:1rem;" class="muted">No words indexed yet.</div>
+  {% endif %}
+</div>
+
+<script>
+async function overrideGenres(e, artistId) {
+  e.preventDefault();
+  const add = document.getElementById('add-genres').value.split(',').map(s => s.trim()).filter(Boolean);
+  const remove = document.getElementById('remove-genres').value.split(',').map(s => s.trim()).filter(Boolean);
+  const r = await fetch(`/api/artists/${artistId}/genres`, {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({add, remove}),
+  });
+  if (r.ok) location.reload();
+  else alert('Error: ' + await r.text());
+}
+</script>
+{% endblock %}

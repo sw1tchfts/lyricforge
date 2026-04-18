@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Compare artists — LyricForge{% endblock %}
+{% block content %}
+<h1>Compare two artists</h1>
+<div class="card">
+  <form class="inline" method="get" action="/compare">
+    <select name="a" required>
+      <option value="">Artist A…</option>
+      {% for name in all_artists %}
+      <option value="{{ name }}" {% if name == a %}selected{% endif %}>{{ name }}</option>
+      {% endfor %}
+    </select>
+    <select name="b" required>
+      <option value="">Artist B…</option>
+      {% for name in all_artists %}
+      <option value="{{ name }}" {% if name == b %}selected{% endif %}>{{ name }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit">Compare</button>
+  </form>
+</div>
+
+{% if result %}
+<div class="card">
+  <strong>Jaccard similarity (top-100):</strong> {{ "%.3f"|format(result.jaccard) }}
+  &nbsp;·&nbsp; shared: {{ result.shared|length }}
+  &nbsp;·&nbsp; unique to {{ result.artist_a }}: {{ result.unique_a|length }}
+  &nbsp;·&nbsp; unique to {{ result.artist_b }}: {{ result.unique_b|length }}
+</div>
+<div class="grid-3">
+  <div class="card">
+    <h2 style="margin-top:0;">Shared</h2>
+    {% for w in result.shared %}<span class="pill">{{ w }}</span>{% endfor %}
+    {% if not result.shared %}<p class="muted">none</p>{% endif %}
+  </div>
+  <div class="card">
+    <h2 style="margin-top:0;">Only {{ result.artist_a }}</h2>
+    {% for w in result.unique_a %}<span class="pill">{{ w }}</span>{% endfor %}
+    {% if not result.unique_a %}<p class="muted">none</p>{% endif %}
+  </div>
+  <div class="card">
+    <h2 style="margin-top:0;">Only {{ result.artist_b }}</h2>
+    {% for w in result.unique_b %}<span class="pill">{{ w }}</span>{% endfor %}
+    {% if not result.unique_b %}<p class="muted">none</p>{% endif %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}

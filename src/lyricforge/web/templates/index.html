@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Ingest an artist</h1>
+<div class="card">
+  <form class="inline" hx-post="/api/ingest/artist" hx-ext="json-enc" hx-target="#ingest-result" hx-swap="innerHTML">
+    <input type="text" name="name" placeholder="Artist name (e.g. Kendrick Lamar)" required style="flex:1;min-width:260px;">
+    <input type="number" name="max_songs" value="25" min="1" max="200" style="width:100px;">
+    <button type="submit">Ingest</button>
+  </form>
+  <p class="muted" style="margin-top:0.75rem;">
+    Uses Genius API + page scrape via <code>lyricsgenius</code>. Requires <code>GENIUS_ACCESS_TOKEN</code> in <code>.env</code>.
+    Or use the <a href="/docs#/ingest/ingest_raw_api_ingest_raw_post"><code>/api/ingest/raw</code></a> endpoint to paste lyrics directly.
+  </p>
+  <div id="ingest-result"></div>
+</div>
+
+<h2>Ingested artists ({{ artists|length }})</h2>
+{% if artists %}
+<div class="card" style="padding:0;">
+  <table>
+    <thead><tr><th>Artist</th><th>Songs</th><th></th></tr></thead>
+    <tbody>
+      {% for a in artists %}
+      <tr>
+        <td><a href="/artist/{{ a.id }}">{{ a.name }}</a></td>
+        <td>{{ a.song_count }}</td>
+        <td><a href="/artist/{{ a.id }}">open →</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="card muted">No artists ingested yet. Use the form above to get started.</div>
+{% endif %}
+
+<script>
+  // Minimal JSON encoder: HTMX sends form as urlencoded by default; FastAPI expects JSON on POST bodies.
+  document.body.addEventListener('htmx:configRequest', (e) => {
+    if (e.detail.verb === 'post' && e.detail.path.startsWith('/api/')) {
+      e.detail.headers['Content-Type'] = 'application/json';
+      const data = {};
+      for (const [k, v] of Object.entries(e.detail.parameters)) {
+        data[k] = isNaN(Number(v)) || v === '' ? v : Number(v);
+      }
+      e.detail.parameters = JSON.stringify(data);
+    }
+  });
+  document.body.addEventListener('htmx:afterRequest', (e) => {
+    if (e.detail.pathInfo.requestPath === '/api/ingest/artist' && e.detail.successful) {
+      try {
+        const r = JSON.parse(e.detail.xhr.responseText);
+        document.getElementById('ingest-result').innerHTML =
+          '<p style="margin-top:1rem;color:green;">✓ ' + r.artist + ': ' + r.songs_added
+          + ' songs added, ' + r.songs_skipped + ' skipped, ' + r.words_indexed + ' word rows indexed. <a href="javascript:location.reload()">Refresh</a></p>';
+      } catch (err) {}
+    } else if (e.detail.pathInfo.requestPath === '/api/ingest/artist' && !e.detail.successful) {
+      document.getElementById('ingest-result').innerHTML =
+        '<p style="margin-top:1rem;color:#c00;">Error: ' + (e.detail.xhr.responseText || e.detail.xhr.statusText) + '</p>';
+    }
+  });
+</script>
+{% endblock %}

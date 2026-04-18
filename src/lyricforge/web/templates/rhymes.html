@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Rhymes — LyricForge{% endblock %}
+{% block content %}
+<h1>Find rhymes in your corpus</h1>
+<div class="card">
+  <form class="inline" method="get" action="/rhymes">
+    <input type="text" name="word" value="{{ word }}" placeholder="word (e.g. gold)" required style="flex:1;min-width:180px;">
+    <select name="genre">
+      <option value="">any genre</option>
+      {% for g in all_genres %}
+      <option value="{{ g }}" {% if g == genre %}selected{% endif %}>{{ g }}</option>
+      {% endfor %}
+    </select>
+    <select name="artist">
+      <option value="">any artist</option>
+      {% for a in all_artists %}
+      <option value="{{ a }}" {% if a == artist %}selected{% endif %}>{{ a }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit">Find rhymes</button>
+  </form>
+  <p class="muted" style="margin-top:0.75rem;">
+    Rhymes are matched via the CMU Pronouncing Dictionary's rhyming-part. Out-of-vocab words (slang, proper nouns) are skipped.
+  </p>
+</div>
+
+{% if word %}
+<h2>Rhymes for "{{ word }}"{% if genre %} in genre={{ genre }}{% endif %}{% if artist %} by {{ artist }}{% endif %}</h2>
+<div class="card" style="padding:0;">
+  {% if results %}
+  <table>
+    <thead><tr><th>#</th><th>Word</th><th>Count</th></tr></thead>
+    <tbody>
+      {% for r in results %}
+      <tr><td>{{ loop.index }}</td><td>{{ r.word }}</td><td>{{ r.count }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div style="padding:1rem;" class="muted">No rhymes found. Either the word is out-of-vocab in CMUdict or no matching words appear in the filtered corpus.</div>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}
